@@ -1,0 +1,92 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+// 读取本地签名配置（不入库）。缺省时构建不签名，见 README「自己打包」。
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+android {
+    namespace 'com.tunelab.musictag'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId "com.tunelab.musictag"
+        minSdk 31
+        // 想上 Android 17（API 37）时，把 compileSdk 和 targetSdk 一起改成 37，
+        // 并在 SDK Manager 里装好对应的预览版平台；AGP 版本也要跟着升级。
+        targetSdk 37
+        versionCode 47
+        versionName "1.3.0_270203"
+    }
+
+    // 签名信息从仓库根目录的 keystore.properties 读取，该文件与 keystore.jks 都不入库。
+    // 没有这个文件时照样能编译，release 产物是未签名包（适合只想编译验证的贡献者）。
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties['storeFile'] ?: 'keystore.jks')
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // 有本地签名文件时，调试包用同一把钥匙，方便和正式包互相覆盖
+            if (keystorePropertiesFile.exists()) signingConfig signingConfigs.release
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            if (keystorePropertiesFile.exists()) signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildToolsVersion "37.0.0"
+
+    // minSdk 28+ AGP 默认把 dex 不压缩打进 APK（embedded dex），安装包会大一倍；
+    // 这里强制压缩 dex，减小下载体积。
+    packagingOptions {
+        dex {
+            useLegacyPackaging true
+        }
+    }
+
+    buildFeatures {
+        compose true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // COUI（ColorOS 17）Compose Multiplatform 组件库
+    implementation 'io.github.suqi8.coui.kmp:coui-ui-android:2.3.0'
+    implementation 'io.github.suqi8.coui.kmp:coui-icons-android:2.3.0'
+    implementation 'io.github.suqi8.coui.kmp:coui-preference-android:2.3.0'
+
+    // Compose 宿主
+    implementation 'androidx.activity:activity-compose:1.11.0'
+
+    // COUI 的 SearchBar 依赖返回手势处理器，这里显式引入以获得编译期可见性
+    implementation 'androidx.navigationevent:navigationevent-compose:1.1.2'
+
+    // 后台扫盘 / 状态切线程
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+}

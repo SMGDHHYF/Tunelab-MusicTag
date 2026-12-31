@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  默认只允许 HTTPS（Android 9 起本来就是这个默认值）。
+  酷狗的专辑信息接口只有 HTTP 版本，单独放行这一个域名，
+  千万别把全局 usesCleartextTraffic 打开。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">mobilecdn.kugou.com</domain>
+    </domain-config>
+</network-security-config>

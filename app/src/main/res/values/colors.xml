@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- COUI（ColorOS 17）浅色方案，色槽对应 COUITheme.colorScheme -->
+    <color name="bg">#FFF0F1F2</color>            <!-- backgroundWithCard 页面底色 -->
+    <color name="surface">#FFFAFAFA</color>       <!-- bar / bottomBar 顶底栏 -->
+    <color name="card">#FFFFFFFF</color>          <!-- card 卡片 -->
+    <color name="pill">#FFFAFAFA</color>          <!-- 悬浮胶囊非模糊回退填充（bar 色） -->
+    <color name="pill_glass">#80FFFFFF</color>    <!-- 模糊胶囊上的磨砂白蒙层 -->
+    <color name="pill_border">#66FFFFFF</color>   <!-- 胶囊高光描边 -->
+    <color name="card_alt">#FFEBEBEB</color>      <!-- secondaryButton 次级填充 -->
+    <color name="field">#0A000000</color>         <!-- container4 输入条/浅底 -->
+    <color name="divider">#1F000000</color>       <!-- divider 分割线 -->
+    <color name="primary">#FF0080FF</color>       <!-- primary / labelTheme / link -->
+    <color name="primary_dark">#FF0073E6</color>
+    <color name="primary_soft">#260080FF</color>  <!-- secondary 主题色 15% 浅底 -->
+    <color name="accent">#FF0080FF</color>
+    <color name="accent_dark">#FF0073E6</color>
+    <color name="text_primary">#E6000000</color>  <!-- labelPrimary 90% -->
+    <color name="text_secondary">#8A000000</color><!-- labelSecondary 54% -->
+    <color name="text_hint">#42000000</color>     <!-- labelTertiary 26% -->
+    <color name="nav_selected">#E6000000</color>  <!-- 导航选中 -->
+    <color name="nav_unselected">#B8000000</color><!-- 导航未选中 -->
+    <color name="warn">#FF7700</color>            <!-- orange 语义色 -->
+    <color name="icon">#FF2B2F38</color>
+    <color name="ripple">#1F000000</color>        <!-- press 按压蒙层 -->
+</resources>

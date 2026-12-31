@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- COUI（ColorOS 17）深色方案 -->
+    <color name="bg">#FF000000</color>
+    <color name="surface">#FF1E1E1E</color>
+    <color name="card">#1AFFFFFF</color>
+    <color name="pill">#FF1E1E1E</color>
+    <color name="pill_glass">#26FFFFFF</color>
+    <color name="pill_border">#26FFFFFF</color>
+    <color name="card_alt">#FF353535</color>
+    <color name="field">#1AFFFFFF</color>
+    <color name="divider">#33FFFFFF</color>
+    <color name="primary">#FF1A8CFF</color>
+    <color name="primary_dark">#FF157BE6</color>
+    <color name="primary_soft">#401A8CFF</color>
+    <color name="accent">#FF1A8CFF</color>
+    <color name="accent_dark">#FF157BE6</color>
+    <color name="text_primary">#E6FFFFFF</color>
+    <color name="text_secondary">#8AFFFFFF</color>
+    <color name="text_hint">#4DFFFFFF</color>
+    <color name="nav_selected">#E6FFFFFF</color>
+    <color name="nav_unselected">#B8FFFFFF</color>
+    <color name="warn">#F08222</color>
+    <color name="icon">#FFFFFFFF</color>
+    <color name="ripple">#33FFFFFF</color>
+</resources>
