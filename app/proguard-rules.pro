@@ -11,3 +11,12 @@
 
 # 旧 Java 核心逻辑通过反射/序列化调用的入口保留
 -keep class com.tunelab.musictag.** { *; }
+
+# QuickJS 插件引擎：native 绑定与反射入口都靠名字，不能被混淆
+-keep class app.cash.quickjs.** { *; }
+
+# 宿主 API 由插件脚本按名字调用，方法名必须保留
+-keep class com.tunelab.musictag.plugin.PluginHost { *; }
+
+# quickjs.jar 里的注解只在编译期有用
+-dontwarn androidx.annotation.**

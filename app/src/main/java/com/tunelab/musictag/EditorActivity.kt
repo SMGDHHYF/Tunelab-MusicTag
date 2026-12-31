@@ -154,6 +154,7 @@ private fun EditorScreen(uri: Uri, displayName: String) {
     var currentName by remember { mutableStateOf(displayName) }
 
     var showUnsupported by remember { mutableStateOf(false) }
+    var showPlugins by remember { mutableStateOf(false) }
     var writeError by remember { mutableStateOf<WriteError?>(null) }
     var pendingWriteTarget by remember { mutableStateOf<Uri?>(null) }
 
@@ -636,6 +637,8 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 12.dp)
             ) {
+                ChipPill("从插件获取", tint = true) { showPlugins = true }
+                Spacer(Modifier.size(8.dp))
                 ChipPill("更换封面", tint = true) { coverLauncher.launch(arrayOf("image/*")) }
                 Spacer(Modifier.size(8.dp))
                 ChipPill("删除封面") {
@@ -789,6 +792,31 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                     }
                 }
             }
+        }
+
+        if (showPlugins) {
+            PluginFetchDialog(
+                initTitle = title,
+                initArtist = artist,
+                initAlbum = album,
+                onDismiss = { showPlugins = false },
+                onApplyTags = { song ->
+                    if (song.title.isNotBlank()) title = song.title
+                    if (song.artist.isNotBlank()) artist = song.artist
+                    if (song.album.isNotBlank()) album = song.album
+                    if (song.year.isNotBlank()) year = song.year
+                    if (song.track.isNotBlank()) track = song.track
+                },
+                onApplyLyrics = { lrc -> lyrics = TextFieldValue(lrc) },
+                onApplyCover = { bytes ->
+                    if (bytes != null && bytes.isNotEmpty()) {
+                        tagCover = bytes
+                        tagCoverMime = if (bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte())
+                            "image/jpeg" else "image/png"
+                        coverBmp = decodeCover(bytes)
+                    }
+                }
+            )
         }
 
         writeError?.let { we ->

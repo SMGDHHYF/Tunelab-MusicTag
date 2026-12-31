@@ -20,8 +20,8 @@ android {
         // 想上 Android 17（API 37）时，把 compileSdk 和 targetSdk 一起改成 37，
         // 并在 SDK Manager 里装好对应的预览版平台；AGP 版本也要跟着升级。
         targetSdk 37
-        versionCode 47
-        versionName "1.3.0_270203"
+        versionCode 48
+        versionName "1.3.1_270219"
     }
 
     // 签名信息从仓库根目录的 keystore.properties 读取，该文件与 keystore.jks 都不入库。
@@ -76,6 +76,9 @@ android {
 }
 
 dependencies {
+    // 插件运行时：QuickJS 引擎（libs/quickjs.jar + jniLibs 里的 .so，已随仓库提供，无需联网下载）
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+
     // COUI（ColorOS 17）Compose Multiplatform 组件库
     implementation 'io.github.suqi8.coui.kmp:coui-ui-android:2.3.0'
     implementation 'io.github.suqi8.coui.kmp:coui-icons-android:2.3.0'

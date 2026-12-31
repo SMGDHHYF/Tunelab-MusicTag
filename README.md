@@ -1,10 +1,10 @@
 # 音笺（Tunelab MusicTag）
 
-一个开源的安卓本地音乐 **标签编辑** 与 **歌词制作** 工具。界面基于 Jetpack Compose + [COUI-Kit](https://github.com/suqi8/coui)（ColorOS 17 风格组件库），无广告、无账号、不联网。
+一个开源的安卓本地音乐 **标签编辑** 与 **歌词制作** 工具。界面基于 Jetpack Compose + [COUI-Kit](https://github.com/suqi8/coui)（ColorOS 17 风格组件库），无广告、无账号。
 
-包名 `com.tunelab.musictag` · minSdk 31（Android 12）· compileSdk / targetSdk 37
+包名 `com.tunelab.musictag` · minSdk 31（Android 12）· compileSdk / targetSdk 37 · 当前版本 **1.3.1_270219**
 
-> **本仓库为开源版本，已移除联网匹配模块**（不包含任何第三方音乐平台的接口调用）。所有功能完全离线，只处理你设备上的本地文件。
+> **本仓库不含任何第三方音乐平台接口。** 需要在线补标签 / 歌词 / 封面时，装一个[插件](https://github.com/SMGDHHYF/Tunelab-MusicTag-Plugins)；不装插件时应用完全离线，不发起任何网络请求（只有你点「检测更新」时才会访问 GitHub Releases）。
 
 ## 功能
 
@@ -17,6 +17,8 @@
 - **本地音乐库**：走系统 MediaStore 列出全部歌曲，也可指定多个「音乐库文件夹」只扫描这些目录；可跳过 60 秒以下的铃声 / 提示音。
 - **艺术家聚合**：按歌手归并封面、专辑数与曲目数。
 - **外观**：跟随系统 / 浅色 / 深色；COUI 悬浮胶囊导航栏、卡片列表、下拉刷新。
+- **插件**：设置 → 插件，导入 ZIP 或粘贴 `catalog.json` 订阅链接；装好后在编辑器里点右上角搜索图标，选插件、搜「歌名 歌手」，一键套用标签 / 歌词 / 封面。插件脚本跑在 QuickJS 沙箱里，只允许 HTTPS 请求，单次调用 30 秒硬超时。
+- **检测更新**：设置 → 检测更新，读 GitHub Releases 的最新版本，有更新直接打开下载页。
 - **其他**：标签历史、更新日志、崩溃兜底页。
 
 ## 自己打包
@@ -85,17 +87,19 @@ keyPassword=你的密码
 
 | 权限 | 用途 |
 |---|---|
+| `INTERNET` | 插件请求与「检测更新」；不装插件、不点检测更新就不会用到 |
+| `ACCESS_NETWORK_STATE` | 判断网络可用性，插件请求前先看一眼 |
 | `READ_MEDIA_AUDIO` | 列出设备上的音乐文件 |
 | `MANAGE_EXTERNAL_STORAGE` | 「所有文件」模式下浏览目录、写入目录内的音频标签；只用「音乐库文件夹」模式时不需要该权限 |
 
-本版本不发起任何网络请求。
+本体不含任何平台接口；联网行为只来自你安装的插件与「检测更新」。
 
 ## 相关仓库
 
 | 仓库 | 说明 |
 |---|---|
 | [Tunelab-MusicTag-Legacy](https://github.com/SMGDHHYF/Tunelab-MusicTag-Legacy) | 兼容版：纯 Java/View，支持 Android 5.0+，与本仓库同一 applicationId |
-| [Tunelab-MusicTag-Plugins](https://github.com/SMGDHHYF/Tunelab-MusicTag-Plugins) | 插件库：在线标签 / 歌词 / 封面源的规范草案与示例 |
+| [Tunelab-MusicTag-Plugins](https://github.com/SMGDHHYF/Tunelab-MusicTag-Plugins) | 插件库：MusicBrainz / LRCLIB / iTunes 等在线源，配套 catalog 订阅 |
 
 ## 兼容性
 
@@ -115,6 +119,7 @@ keyPassword=你的密码
 | [COUI-Kit](https://github.com/suqi8/coui)（`io.github.suqi8.coui.kmp`） | Apache-2.0 |
 | AndroidX（activity-compose、navigationevent-compose） | Apache-2.0 |
 | Kotlin / kotlinx-coroutines | Apache-2.0 |
+| [QuickJS](https://github.com/cashapp/quickjs-java)（`app.cash.quickjs:quickjs-android`）插件运行时 | Apache-2.0 |
 
 ## 许可证
 
