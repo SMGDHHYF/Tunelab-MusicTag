@@ -90,10 +90,17 @@ keyPassword=你的密码
 
 本版本不发起任何网络请求。
 
+## 相关仓库
+
+| 仓库 | 说明 |
+|---|---|
+| [Tunelab-MusicTag-Legacy](https://github.com/SMGDHHYF/Tunelab-MusicTag-Legacy) | 兼容版：纯 Java/View，支持 Android 5.0+，与本仓库同一 applicationId |
+| [Tunelab-MusicTag-Plugins](https://github.com/SMGDHHYF/Tunelab-MusicTag-Plugins) | 插件库：在线标签 / 歌词 / 封面源的规范草案与示例 |
+
 ## 兼容性
 
 - 主分支面向 Android 12 及以上（minSdk 31），使用 Compose + COUI-Kit。
-- 旧的 1.1.x 分支基于 View 实现，面向 Android 5 及以上的老设备，仍在长期维护；相同修复会在两个分支同步。
+- 旧的 1.1.x 分支基于 View 实现，面向 Android 5 及以上的老设备，仍在长期维护；相同修复会在两个分支同步，见上面的 Legacy 仓库。
 
 ## 免责声明
 
