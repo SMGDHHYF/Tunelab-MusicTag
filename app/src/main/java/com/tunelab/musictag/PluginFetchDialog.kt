@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -59,7 +60,11 @@ fun PluginFetchDialog(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val plugins = remember { PluginStore.list(ctx).filter { PluginStore.enabled(ctx, it.id) } }
+    // 每次打开弹窗都重新读一遍开关，插件页里刚关掉的不会留在这里
+    var plugins by remember { mutableStateOf(PluginStore.list(ctx).filter { PluginStore.enabled(ctx, it.id) }) }
+    LaunchedEffect(Unit) {
+        plugins = PluginStore.list(ctx).filter { PluginStore.enabled(ctx, it.id) }
+    }
     var pluginIndex by remember { mutableStateOf(0) }
     var keyword by remember {
         mutableStateOf(TextFieldValue(listOf(initTitle, initArtist).filter { it.isNotBlank() }.joinToString(" ")))
@@ -69,6 +74,13 @@ fun PluginFetchDialog(
     var message by remember { mutableStateOf("") }
 
     fun toast(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_SHORT).show()
+
+    /** 插件在插件页被关掉后，这里也必须立刻拒绝调用。 */
+    fun usable(m: com.tunelab.musictag.plugin.PluginManifest): Boolean {
+        if (PluginStore.enabled(ctx, m.id)) return true
+        message = "「${m.name}」已经在插件页关掉了，重新打开后再试"
+        return false
+    }
 
     fun baseRequest(): JSONObject {
         val o = JSONObject()
@@ -85,6 +97,7 @@ fun PluginFetchDialog(
     fun doSearch() {
         if (plugins.isEmpty()) return
         val m = plugins[pluginIndex.coerceIn(0, plugins.lastIndex)]
+        if (!usable(m)) return
         busy = "正在通过 ${m.name} 搜索…"
         message = ""
         scope.launch {
@@ -106,6 +119,7 @@ fun PluginFetchDialog(
     }
 
     fun fetchLyrics(song: PluginRunner.Song, m: com.tunelab.musictag.plugin.PluginManifest) {
+        if (!usable(m)) return
         busy = "正在取歌词…"
         scope.launch {
             val lrc = withContext(Dispatchers.IO) {
@@ -133,6 +147,7 @@ fun PluginFetchDialog(
     }
 
     fun fetchCover(song: PluginRunner.Song, m: com.tunelab.musictag.plugin.PluginManifest) {
+        if (!usable(m)) return
         busy = "正在取封面…"
         scope.launch {
             val bytes = withContext(Dispatchers.IO) {

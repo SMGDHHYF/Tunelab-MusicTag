@@ -1113,14 +1113,20 @@ private fun ArtistsPanel(
 
     LaunchedEffect(Unit) {
         fun apply(songs: List<DeviceAudio.Item>) {
-            val groups = songs.groupBy { it.artist.ifEmpty { "未知艺术家" } }
+            // 一首歌可能挂多个歌手（「陈慧娴/黎明」「罗大佑&蒋志光」），拆开分别归到各自名下
+            val groups = LinkedHashMap<String, MutableList<DeviceAudio.Item>>()
+            for (song in songs) {
+                for (name in ArtistNames.split(song.artist)) {
+                    groups.getOrPut(name) { mutableListOf() }.add(song)
+                }
+            }
             val coll = java.text.Collator.getInstance(java.util.Locale.CHINA)
             artists = groups.map { (name, list) ->
                 ArtistAgg(
                     name = name,
                     albumCount = list.map { it.album }.distinct().size,
                     songCount = list.size,
-                    thumb = list.firstOrNull()?.thumb,
+                    thumb = list.firstOrNull { it.thumb != null }?.thumb ?: list.firstOrNull()?.thumb,
                     songs = list
                 )
             }.sortedWith(Comparator { a, b -> coll.compare(a.name, b.name) })
