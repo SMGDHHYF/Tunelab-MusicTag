@@ -266,8 +266,10 @@ private fun OnlineScreen(
                 putExtra("year", song.year)
                 putExtra("track", song.track)
                 putExtra("lyric", lyric)
-                putExtra("scrolling", false)
-                putExtra("wordLines", 0)
+                // 插件返回的歌词如果带逐字时间（A2 / KRC 转出来的），这里要一起标出来
+                val wordLines = LrcUtil.countWordLines(lyric)
+                putExtra("scrolling", wordLines > 0)
+                putExtra("wordLines", wordLines)
                 putExtra("cover", cover)
             }
             applying = false

@@ -52,6 +52,30 @@ keyPassword=你的密码
 
 > 签名私钥一旦泄露，任何人都能伪造你的应用更新。**请不要把 `keystore.jks` 和 `keystore.properties` 推到公开仓库**，也不要贴到截图或 Issue 里。
 
+## 外部编辑接入
+
+其他播放器、文件管理器可以直接调起音笺的单曲编辑页，改完把结果还回去，不用手动挑文件。
+
+```kotlin
+val intent = Intent("com.tunelab.musictag.action.EDIT_TAG").apply {
+    setPackage("com.tunelab.musictag")
+    setDataAndType(audioUri, "audio/*")   // audioUri 必须支持读写
+    clipData = ClipData.newRawUri("audio", audioUri)
+    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+}
+startActivity(intent)                      // 需要结果就用 registerForActivityResult
+```
+
+约定与 Lyrico 的同类接入一致：
+
+| 情况 | 返回 |
+| --- | --- |
+| 点保存并写盘成功 | `RESULT_OK`，`Intent.data` 为原始音频 URI |
+| 没保存直接退出 | `RESULT_CANCELED` |
+| 写入失败 | 留在编辑页提示错误，可重试 |
+
+另外也接受系统标准入口：`ACTION_VIEW` / `ACTION_EDIT`（`content://` 或 `file://` + `audio/*`），以及 `ACTION_SEND` 带 `EXTRA_STREAM`。
+
 ## 工程结构
 
 ```

@@ -96,28 +96,44 @@ class EditorActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val data = intent.data
-        val n = intent.getStringExtra("name")
-        val name = if (n.isNullOrEmpty()) "未命名.mp3" else n
+        val act = intent.action.orEmpty()
+        // 外部编辑接入：别的播放器/文件管理器把音频丢过来，编辑完把结果还回去
+        val external = act == ACTION_EDIT_TAG ||
+                act == Intent.ACTION_EDIT ||
+                act == Intent.ACTION_VIEW ||
+                act == Intent.ACTION_SEND
+
+        var data = intent.data
+        if (data == null && act == Intent.ACTION_SEND) {
+            @Suppress("DEPRECATION")
+            data = intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+        }
         if (data == null) {
             Toast.makeText(this, "没有收到文件", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
+        val n = intent.getStringExtra("name")
+        val name = if (n.isNullOrEmpty()) (data.lastPathSegment ?: "未命名.mp3") else n
         setContent {
             val owner = rememberNavigationEventDispatcherOwner(parent = null)
             CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
                 val controller = rememberAppThemeController()
                 COUITheme(controller = controller) {
-                    EditorScreen(uri = data, displayName = name)
+                    EditorScreen(uri = data, displayName = name, externalEdit = external)
                 }
             }
         }
     }
+
+    companion object {
+        // 外部播放器调起编辑页用的 action，配合 setDataAndType(uri, "audio 类型") 与读写授权。
+        const val ACTION_EDIT_TAG = "com.tunelab.musictag.action.EDIT_TAG"
+    }
 }
 
 @Composable
-private fun EditorScreen(uri: Uri, displayName: String) {
+private fun EditorScreen(uri: Uri, displayName: String, externalEdit: Boolean = false) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
@@ -368,6 +384,12 @@ private fun EditorScreen(uri: Uri, displayName: String) {
             withContext(Dispatchers.Main) {
                 if (e2 == null) {
                     bytes = out
+                    if (externalEdit) {
+                        // 外部编辑：写完就把原始 URI 作为结果还回去
+                        (ctx as? Activity)?.setResult(Activity.RESULT_OK, Intent().setData(uri))
+                        (ctx as? Activity)?.finish()
+                        return@withContext
+                    }
                     RecentStore.add(ctx, uri.toString(), currentName, 0)
                     val tag = if (isFlac) fromFlac(out) else Id3Tag.parse(out)
                     audioOffset = tag.audioOffset
