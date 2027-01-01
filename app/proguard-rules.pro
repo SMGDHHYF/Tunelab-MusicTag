@@ -16,7 +16,8 @@
 -keep class app.cash.quickjs.** { *; }
 
 # 宿主 API 由插件脚本按名字调用，方法名必须保留
--keep class com.tunelab.musictag.plugin.PluginHost { *; }
+-keep interface com.tunelab.musictag.plugin.PluginHost { *; }
+-keep class com.tunelab.musictag.plugin.PluginHostImpl { *; }
 
 # quickjs.jar 里的注解只在编译期有用
 -dontwarn androidx.annotation.**
