@@ -155,6 +155,8 @@ private fun EditorScreen(uri: Uri, displayName: String) {
     var currentName by remember { mutableStateOf(displayName) }
 
     var showUnsupported by remember { mutableStateOf(false) }
+    var showCoverPicker by remember { mutableStateOf(false) }
+    var replaceLyric by remember { mutableStateOf<String?>(null) }
     var showPlugins by remember { mutableStateOf(false) }
     var writeError by remember { mutableStateOf<WriteError?>(null) }
     var pendingWriteTarget by remember { mutableStateOf<Uri?>(null) }
@@ -385,7 +387,51 @@ private fun EditorScreen(uri: Uri, displayName: String) {
     }
 
 
-    // 各类文件选择 / 时间轴启动器
+    fun applyOnline(data: Intent) {
+        val field = data.getStringExtra("field").orEmpty()
+        fun want(name: String) = field.isEmpty() || field == "all" || field == name
+        val tTitle = data.getStringExtra("title")
+        val tArtist = data.getStringExtra("artist")
+        val tAlbum = data.getStringExtra("album")
+        val tYear = data.getStringExtra("year")
+        val tTrack = data.getStringExtra("track")
+        val lyric = data.getStringExtra("lyric")
+        val scrolling = data.getBooleanExtra("scrolling", false)
+        val wordLines = data.getIntExtra("wordLines", 0)
+        val cov = data.getByteArrayExtra("cover")
+        val wordNote = if (scrolling && wordLines > 0) "（逐字滚动 $wordLines 句）" else ""
+
+        if (want("title") && !tTitle.isNullOrEmpty()) title = tTitle
+        if (want("artist") && !tArtist.isNullOrEmpty()) artist = tArtist
+        if (want("album") && !tAlbum.isNullOrEmpty()) album = tAlbum
+        if (want("year") && !tYear.isNullOrEmpty()) year = tYear
+        if (want("track") && !tTrack.isNullOrEmpty()) track = tTrack
+
+        if (want("cover") && cov != null && cov.isNotEmpty()) {
+            decodeCover(cov)?.let {
+                coverBmp = it
+                tagCover = cov
+                tagCoverMime = "image/jpeg"
+            }
+        }
+
+        if (want("lyric")) {
+            val lyr = lyric?.trim() ?: ""
+            val cur = lyrics.text.trim()
+            if (lyr.isEmpty()) {
+                toast(if (field == "lyric") "这首没有可填的歌词" else "标签已填入（这首没有歌词）")
+            } else if (cur.isEmpty() || cur == lyr) {
+                lyrics = TextFieldValue(LrcUtil.tidy(lyr))
+                toast("歌词已填入$wordNote，确认后保存")
+            } else {
+                replaceLyric = lyr
+            }
+        } else {
+            toast("已填入对应信息，确认后保存")
+        }
+    }
+
+    // 各类文件选择 / 在线匹配 / 时间轴启动器
     val coverLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u == null) return@rememberLauncherForActivityResult
         scope.launch(Dispatchers.IO) {
@@ -453,6 +499,10 @@ private fun EditorScreen(uri: Uri, displayName: String) {
     }
 
 
+    val onlineLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) result.data?.let { applyOnline(it) }
+    }
+
     val timelineLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) result.data?.getStringExtra(TimelineActivity.EXTRA_RESULT)?.let {
             lyrics = TextFieldValue(LrcUtil.tidy(it))
@@ -493,6 +543,16 @@ private fun EditorScreen(uri: Uri, displayName: String) {
             return
         }
         writeTo(uri, false)
+    }
+
+    fun openOnline(target: String = "all") {
+        val q = title.trim().ifEmpty { Util.baseName(currentName) }
+        val a = artist.trim()
+        val i = Intent(ctx, OnlineActivity::class.java)
+        i.putExtra("query", if (a.isEmpty()) q else "$q $a")
+        i.putExtra("artist", a)
+        i.putExtra("field", target)
+        onlineLauncher.launch(i)
     }
 
     fun openTimeline() {
@@ -590,9 +650,6 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                 title = currentName,
                 onBack = { (ctx as? Activity)?.finish() },
                 actions = {
-                    IconButton(onClick = { showPlugins = true }) {
-                        Icon(COUIIcons.Search, contentDescription = "从插件搜索")
-                    }
                     Button(
                         onClick = { save(true) },
                         colors = ButtonDefaults.buttonColors(),
@@ -611,7 +668,7 @@ private fun EditorScreen(uri: Uri, displayName: String) {
         ) {
 
             // 封面大卡（圆角 + 入场淡入缩放动画），点封面从本地选图
-            CoverCard(coverBmp, onTap = { coverLauncher.launch(arrayOf("image/*")) })
+            CoverCard(coverBmp, onTap = { showCoverPicker = true })
 
             // 文件名 + 三个圆形操作
             Row(
@@ -631,6 +688,8 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                         color = COUITheme.colorScheme.labelSecondary
                     )
                 }
+                RoundActionButton(icon = COUIIcons.Search, desc = "在线匹配", onClick = { openOnline() })
+                Spacer(Modifier.size(10.dp))
                 RoundActionButton(icon = COUIIcons.Notes, desc = "歌词", onClick = { scrollToLyrics() })
                 Spacer(Modifier.size(10.dp))
                 RoundActionButton(icon = COUIIcons.Download, desc = "保存", onClick = { save(false) })
@@ -650,6 +709,8 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                     tagCover = null
                     toast("保存后生效")
                 }
+                Spacer(Modifier.size(8.dp))
+                ChipPill("搜封面", tint = true) { openOnline("cover") }
                 Spacer(Modifier.weight(1f))
                 Text(stats(), style = COUITheme.textStyles.bodyXS, color = COUITheme.colorScheme.labelSecondary)
             }
@@ -717,6 +778,7 @@ private fun EditorScreen(uri: Uri, displayName: String) {
             Card {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChipPill("搜歌词", tint = true, modifier = Modifier.weight(1f)) { openOnline("lyric") }
                         ChipPill("★ 打轴", tint = true, modifier = Modifier.weight(1f)) { insertStamp() }
                         ChipPill("导入", modifier = Modifier.weight(1f)) { lrcLauncher.launch(arrayOf("*/*")) }
                         ChipPill("导出", modifier = Modifier.weight(1f)) {
@@ -790,6 +852,98 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                                 onClick = {
                                     showUnsupported = false
                                     exportLrcLauncher.launch(Util.baseName(currentName) + ".lrc")
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showCoverPicker) {
+            Dialog(onDismissRequest = { showCoverPicker = false }) {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("选择专辑封面", style = COUITheme.textStyles.bodyL)
+                        Text("可以从本地图片选择，或联网按歌名获取封面。",
+                            style = COUITheme.textStyles.bodyXS,
+                            color = COUITheme.colorScheme.labelSecondary)
+                        DialogButtonBar(
+                            negative = DialogButtonBarAction(
+                                text = "本地选图",
+                                onClick = {
+                                    showCoverPicker = false
+                                    coverLauncher.launch(arrayOf("image/*"))
+                                }
+                            ),
+                            positive = DialogButtonBarAction(
+                                text = "联网找封面",
+                                recommended = true,
+                                onClick = {
+                                    showCoverPicker = false
+                                    openOnline("cover")
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        if (replaceLyric != null) {
+            Dialog(onDismissRequest = { replaceLyric = null }) {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("替换现有歌词？", style = COUITheme.textStyles.bodyL)
+                        Text("这个文件里已经有歌词，要用在线歌词覆盖吗？",
+                            style = COUITheme.textStyles.bodyXS,
+                            color = COUITheme.colorScheme.labelSecondary)
+                        DialogButtonBar(
+                            negative = DialogButtonBarAction(text = "保留原歌词", onClick = {
+                                toast("标签已填入，歌词保留原样")
+                                replaceLyric = null
+                            }),
+                            positive = DialogButtonBarAction(
+                                text = "覆盖",
+                                recommended = true,
+                                onClick = {
+                                    replaceLyric?.let { lyrics = TextFieldValue(LrcUtil.tidy(it)) }
+                                    replaceLyric = null
+                                    toast("已替换为在线歌词，确认后保存")
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        writeError?.let { we ->
+            Dialog(onDismissRequest = { writeError = null }) {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("写入失败", style = COUITheme.textStyles.bodyL)
+                        Text(
+                            "系统返回：${we.reason}\n\n" +
+                                (if (we.mediaUri) "这个文件在系统媒体库里，需要你先授权一次写入，或者另存一份到别处。"
+                                 else "可能是这个文件被设为只读，或用「另存为副本」保存到其他位置。"),
+                            style = COUITheme.textStyles.bodyXS,
+                            color = COUITheme.colorScheme.labelSecondary
+                        )
+                        DialogButtonBar(
+                            negative = DialogButtonBarAction(text = "取消", onClick = { writeError = null }),
+                            neutral = if (we.mediaUri && Build.VERSION.SDK_INT >= 30) {
+                                DialogButtonBarAction(text = "授权写入", onClick = {
+                                    writeError = null
+                                    we.target?.let { requestWriteAccess(it) }
+                                })
+                            } else null,
+                            positive = DialogButtonBarAction(
+                                text = "另存为",
+                                recommended = true,
+                                onClick = {
+                                    writeError = null
+                                    save(true)
                                 }
                             )
                         )
