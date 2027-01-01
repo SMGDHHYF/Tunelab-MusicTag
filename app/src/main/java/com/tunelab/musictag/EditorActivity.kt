@@ -906,28 +906,28 @@ private fun EditorScreen(uri: Uri, displayName: String, externalEdit: Boolean = 
         if (showCoverPicker) {
             Dialog(onDismissRequest = { showCoverPicker = false }) {
                 Card {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("选择专辑封面", style = COUITheme.textStyles.bodyL)
-                        Text("可以从本地图片选择，或联网按歌名获取封面。",
-                            style = COUITheme.textStyles.bodyXS,
-                            color = COUITheme.colorScheme.labelSecondary)
-                        DialogButtonBar(
-                            negative = DialogButtonBarAction(
-                                text = "本地选图",
-                                onClick = {
-                                    showCoverPicker = false
-                                    coverLauncher.launch(arrayOf("image/*"))
-                                }
-                            ),
-                            positive = DialogButtonBarAction(
-                                text = "联网找封面",
-                                recommended = true,
-                                onClick = {
-                                    showCoverPicker = false
-                                    openOnline("cover")
-                                }
-                            )
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
+                        // COUI 列表式弹窗：标题 + 两行可选操作，底部只留一个取消
+                        Text(
+                            "选择专辑封面",
+                            style = COUITheme.textStyles.bodyL,
+                            modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
                         )
+                        Text(
+                            "可以从本地图片选择，或联网按歌名找封面。",
+                            style = COUITheme.textStyles.bodyXS,
+                            color = COUITheme.colorScheme.labelSecondary,
+                            modifier = Modifier.padding(start = 8.dp, bottom = 10.dp)
+                        )
+                        PickerRow(text = "本地选图") {
+                            showCoverPicker = false
+                            coverLauncher.launch(arrayOf("image/*"))
+                        }
+                        PickerRow(text = "联网找封面", accent = true) {
+                            showCoverPicker = false
+                            openCoverSearch()
+                        }
+                        PickerRow(text = "取消", muted = true) { showCoverPicker = false }
                     }
                 }
             }
@@ -1228,4 +1228,26 @@ private fun fromOgg(data: ByteArray): Id3Tag {
     t.comment = o.comment
     t.lyrics = o.lyrics
     return t
+}
+
+@Composable
+private fun PickerRow(text: String, accent: Boolean = false, muted: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text,
+            style = COUITheme.textStyles.bodyM,
+            color = when {
+                accent -> COUITheme.colorScheme.primary
+                muted -> COUITheme.colorScheme.labelSecondary
+                else -> COUITheme.colorScheme.labelPrimary
+            }
+        )
+    }
 }

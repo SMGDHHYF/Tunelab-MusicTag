@@ -130,6 +130,7 @@ private fun CoverSearchScreen(
     var plugins by remember { mutableStateOf<List<PluginManifest>>(emptyList()) }
     var sourceIndex by remember { mutableStateOf(0) }   // 0 = 全部
     var status by remember { mutableStateOf("") }
+    var lastErrorHolder by remember { mutableStateOf("") }
     var items by remember { mutableStateOf<List<CoverItem>>(emptyList()) }
     var page by remember { mutableStateOf(1) }
     var loading by remember { mutableStateOf(false) }
@@ -187,21 +188,25 @@ private fun CoverSearchScreen(
         scope.launch {
             val got = withContext(Dispatchers.IO) {
                 val out = mutableListOf<CoverItem>()
+                var lastError = ""
                 for (m in list) {
                     runCatching {
                         val raw = PluginRunner.call(ctx, m, "searchCovers", baseRequest(m))
                         PluginRunner.parseCovers(raw).forEach { url ->
                             if (url.isNotEmpty()) out.add(CoverItem(url = url, source = m.name, plugin = m))
                         }
-                    }
+                    }.onFailure { lastError = friendlyError(it) }
                 }
+                lastErrorHolder = lastError
                 out
             }
             val fresh = got.filter { g -> items.none { it.url == g.url } }
             items = items + fresh
             if (fresh.isEmpty()) {
                 exhausted = true
-                status = if (items.isEmpty()) "没有找到封面，换个写法试试" else "没有更多了"
+                status = if (items.isEmpty()) {
+                    if (lastErrorHolder.isNotEmpty()) "没搜到：" + lastErrorHolder else "没有找到封面，换个写法试试"
+                } else "没有更多了"
                 if (myPage > 1) toast("没有更多了")
             } else {
                 status = "共 ${items.size} 张，点一张替换封面"
@@ -523,4 +528,22 @@ private fun compressCover(raw: ByteArray?): ByteArray? {
         quality -= 15
     }
     return out
+}
+
+/** 与在线匹配页保持一致：把宿主抛出的原始异常翻译成人话 */
+private fun friendlyError(t: Throwable): String {
+    var raw = t.message ?: t.javaClass.simpleName
+    raw = raw.replace("java.lang.RuntimeException: ", "").replace("java.lang.Exception: ", "")
+    val code = Regex("HTTP (\\d{3})").find(raw)?.groupValues?.getOrNull(1)
+    if (code != null) {
+        return when (code) {
+            "403", "412" -> "对方平台拒绝访问（HTTP $code）"
+            "404" -> "对方平台没有这个接口了（HTTP 404）"
+            "429" -> "请求太频繁被限流了（HTTP 429）"
+            in "500".."599" -> "对方平台服务器出错（HTTP $code）"
+            else -> "请求失败（HTTP $code）"
+        }
+    }
+    if (raw.contains("timed out", true) || raw.contains("timeout", true)) return "请求超时了"
+    return raw
 }

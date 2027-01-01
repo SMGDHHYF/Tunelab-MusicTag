@@ -206,7 +206,7 @@ private fun OnlineScreen(
             }
             if (my != session) return@launch
             out.onSuccess { render(it, my) }
-                .onFailure { status = "没搜到：" + (it.message ?: it.javaClass.simpleName) }
+                .onFailure { status = "没搜到：" + friendlyError(it) }
         }
     }
 
@@ -487,4 +487,25 @@ private fun compressCover(raw: ByteArray?): ByteArray? {
         quality -= 15
     }
     return out
+}
+
+/** 把宿主抛出来的原始异常翻译成人话，避免界面上出现 java.lang.RuntimeException: HTTP 500 这种字样 */
+private fun friendlyError(t: Throwable): String {
+    var raw = t.message ?: t.javaClass.simpleName
+    raw = raw.replace("java.lang.RuntimeException: ", "").replace("java.lang.Exception: ", "")
+    val code = Regex("HTTP (\\d{3})").find(raw)?.groupValues?.getOrNull(1)
+    if (code != null) {
+        return when (code) {
+            "403", "412" -> "对方平台拒绝访问（HTTP $code），稍后再试或换其它歌源"
+            "404" -> "对方平台没有这个接口了（HTTP 404），换其它歌源试试"
+            "429" -> "请求太频繁被限流了（HTTP 429），歇一会儿再搜"
+            in "500".."599" -> "对方平台服务器出错（HTTP $code），稍后重试或换其它歌源"
+            else -> "请求失败（HTTP $code），稍后再试"
+        }
+    }
+    if (raw.contains("timed out", true) || raw.contains("timeout", true)) {
+        return "请求超时了，检查网络或稍后再试"
+    }
+    if (raw.contains("Unable to resolve host", true)) return "网络没连上，检查一下网络"
+    return raw
 }
