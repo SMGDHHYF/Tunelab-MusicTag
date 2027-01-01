@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -82,7 +84,7 @@ fun PluginFetchDialog(
 
     fun doSearch() {
         if (plugins.isEmpty()) return
-        val m = plugins[pluginIndex]
+        val m = plugins[pluginIndex.coerceIn(0, plugins.lastIndex)]
         busy = "正在通过 ${m.name} 搜索…"
         message = ""
         scope.launch {
@@ -183,8 +185,16 @@ fun PluginFetchDialog(
                         color = COUITheme.colorScheme.labelSecondary
                     )
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        plugins.forEachIndexed { i, p ->
+                    Text(
+                        "插件（当前 " + plugins[pluginIndex.coerceIn(0, plugins.lastIndex)].name + "）",
+                        style = COUITheme.textStyles.bodyXS,
+                        color = COUITheme.colorScheme.labelSecondary
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        itemsIndexed(plugins) { i, p ->
                             Button(
                                 onClick = { pluginIndex = i },
                                 colors = ButtonDefaults.buttonColors()
@@ -201,18 +211,11 @@ fun PluginFetchDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = { doSearch() },
-                            colors = ButtonDefaults.buttonColors(),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("搜索") }
-                        Button(
-                            onClick = onDismiss,
-                            colors = ButtonDefaults.buttonColors(),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("关闭") }
-                    }
+                    Button(
+                        onClick = { doSearch() },
+                        colors = ButtonDefaults.buttonColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("搜索") }
 
                     if (busy.isNotEmpty()) {
                         Text(busy, style = COUITheme.textStyles.bodyXS, color = COUITheme.colorScheme.labelSecondary)
@@ -222,7 +225,7 @@ fun PluginFetchDialog(
                     }
 
                     if (results.isNotEmpty()) {
-                        val m = plugins[pluginIndex]
+                        val m = plugins[pluginIndex.coerceIn(0, plugins.lastIndex)]
                         Column(
                             Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)

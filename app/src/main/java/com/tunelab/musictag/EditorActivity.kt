@@ -64,6 +64,7 @@ import io.github.suqi8.coui.kmp.basic.Button
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.Slider
 import io.github.suqi8.coui.kmp.basic.Text
@@ -589,6 +590,9 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                 title = currentName,
                 onBack = { (ctx as? Activity)?.finish() },
                 actions = {
+                    IconButton(onClick = { showPlugins = true }) {
+                        Icon(COUIIcons.Search, contentDescription = "从插件搜索")
+                    }
                     Button(
                         onClick = { save(true) },
                         colors = ButtonDefaults.buttonColors(),
