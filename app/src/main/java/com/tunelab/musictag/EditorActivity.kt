@@ -158,9 +158,6 @@ private fun EditorScreen(uri: Uri, displayName: String) {
     var showUnsupported by remember { mutableStateOf(false) }
     var showCoverPicker by remember { mutableStateOf(false) }
     var replaceLyric by remember { mutableStateOf<String?>(null) }
-    var showPlugins by remember { mutableStateOf(false) }
-    // 没装插件时编辑器里不出现插件入口，只有装了才显示
-    var hasPlugins by remember { mutableStateOf(false) }
     var writeError by remember { mutableStateOf<WriteError?>(null) }
     var pendingWriteTarget by remember { mutableStateOf<Uri?>(null) }
 
@@ -624,20 +621,6 @@ private fun EditorScreen(uri: Uri, displayName: String) {
         toast("已插入 $stamp")
     }
 
-    // 每次回到编辑器都重新数一遍插件：在设置里装了/删了插件，回来立刻生效
-    val hostActivity = ctx as? ComponentActivity
-    DisposableEffect(hostActivity) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                hasPlugins = runCatching {
-                    PluginStore.list(ctx).any { PluginStore.enabled(ctx, it.id) }
-                }.getOrDefault(false)
-            }
-        }
-        hostActivity?.lifecycle?.addObserver(observer)
-        onDispose { hostActivity?.lifecycle?.removeObserver(observer) }
-    }
-
     LaunchedEffect(Unit) { load() }
 
     LaunchedEffect(player) {
@@ -717,10 +700,6 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 12.dp)
             ) {
-                if (hasPlugins) {
-                    ChipPill("从插件获取", tint = true) { showPlugins = true }
-                    Spacer(Modifier.size(8.dp))
-                }
                 ChipPill("更换封面", tint = true) { coverLauncher.launch(arrayOf("image/*")) }
                 Spacer(Modifier.size(8.dp))
                 ChipPill("删除封面") {
@@ -969,31 +948,6 @@ private fun EditorScreen(uri: Uri, displayName: String) {
                     }
                 }
             }
-        }
-
-        if (showPlugins) {
-            PluginFetchDialog(
-                initTitle = title,
-                initArtist = artist,
-                initAlbum = album,
-                onDismiss = { showPlugins = false },
-                onApplyTags = { song ->
-                    if (song.title.isNotBlank()) title = song.title
-                    if (song.artist.isNotBlank()) artist = song.artist
-                    if (song.album.isNotBlank()) album = song.album
-                    if (song.year.isNotBlank()) year = song.year
-                    if (song.track.isNotBlank()) track = song.track
-                },
-                onApplyLyrics = { lrc -> lyrics = TextFieldValue(lrc) },
-                onApplyCover = { bytes ->
-                    if (bytes != null && bytes.isNotEmpty()) {
-                        tagCover = bytes
-                        tagCoverMime = if (bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte())
-                            "image/jpeg" else "image/png"
-                        coverBmp = decodeCover(bytes)
-                    }
-                }
-            )
         }
 
         writeError?.let { we ->
