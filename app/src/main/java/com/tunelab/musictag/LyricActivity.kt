@@ -83,7 +83,9 @@ private fun LyricScreen(uri: Uri?, name: String) {
     fun tipText(): String {
         val text = lyrics.text
         val n = LrcUtil.countTimestamps(text)
-        val lines = if (text.isEmpty()) 0 else text.split("\n", limit = -1).size
+        // Kotlin 的 split(limit) 不接受负数，之前写 limit = -1 会直接抛
+        // IllegalArgumentException: Limit must be non-negative，输入第一行字就闪退
+        val lines = if (text.isEmpty()) 0 else text.count { it == '\n' } + 1
         return "$n 行时间轴 · 共 $lines 行"
     }
 
