@@ -525,6 +525,18 @@ private fun EditorScreen(uri: Uri, displayName: String, externalEdit: Boolean = 
         if (result.resultCode == Activity.RESULT_OK) result.data?.let { applyOnline(it) }
     }
 
+    val coverSearchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val bytes = result.data?.getByteArrayExtra("cover")
+            if (bytes != null && bytes.isNotEmpty()) {
+                tagCover = bytes
+                tagCoverMime = if (bytes.size > 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()) "image/jpeg" else "image/png"
+                coverBmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                toast("封面已替换，确认后保存")
+            }
+        }
+    }
+
     val timelineLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) result.data?.getStringExtra(TimelineActivity.EXTRA_RESULT)?.let {
             lyrics = TextFieldValue(LrcUtil.tidy(it))
@@ -575,6 +587,17 @@ private fun EditorScreen(uri: Uri, displayName: String, externalEdit: Boolean = 
         i.putExtra("artist", a)
         i.putExtra("field", target)
         onlineLauncher.launch(i)
+    }
+
+    fun openCoverSearch() {
+        val q = title.trim().ifEmpty { Util.baseName(currentName) }
+        val a = artist.trim()
+        val i = Intent(ctx, CoverSearchActivity::class.java)
+        i.putExtra("query", if (a.isEmpty()) q else "$q $a")
+        i.putExtra("title", title.trim())
+        i.putExtra("artist", a)
+        i.putExtra("album", album.trim())
+        coverSearchLauncher.launch(i)
     }
 
     fun openTimeline() {
@@ -730,7 +753,7 @@ private fun EditorScreen(uri: Uri, displayName: String, externalEdit: Boolean = 
                     toast("保存后生效")
                 }
                 Spacer(Modifier.size(8.dp))
-                ChipPill("搜封面", tint = true) { openOnline("cover") }
+                ChipPill("搜封面", tint = true) { openCoverSearch() }
                 Spacer(Modifier.weight(1f))
                 Text(stats(), style = COUITheme.textStyles.bodyXS, color = COUITheme.colorScheme.labelSecondary)
             }
